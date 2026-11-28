@@ -42,34 +42,30 @@ app.use(fileUpload({
 
 // /api/accounts/*
 app.use("/api/accounts", require("./routers/accounts"));
+
 // /api/auth/*
 app.use("/api/auth", require('./routers/auth'));
-// /dev/*
-app.use("/dev", require('./routers/dev'));
-// /api/global/*
-app.use("/api/global", require('./routers/global'));
+
 // /api/notifications/*
 app.use("/api/notifications", require('./routers/notifications'));
+
 // /img/*
 app.use("/img", require('./routers/img'));
-// /api/analytics/*
-app.use("/api/analytics", require('./routers/analytics'));
+
 // /api/social/*
 app.use("/api/social", require('./routers/social'));
+
 // /api/econ/*
 const econ = require('./routers/econ');
 app.use("/api/econ", econ.router);
-// /api/matchmaking/*
-const matchmaking = require('./routers/matchmaking');
-app.use("/api/matchmaking", matchmaking.router);
+
 // /api/rooms/*
 const RoomsAPI = require('./routers/rooms');
 app.use("/api/rooms", RoomsAPI.Router);
-// /api/messaging/*
-const messaging = require('./routers/messages');
-app.use("/api/messaging", messaging.router);
+
 // /api/settings/*
 app.use("/api/settings", require('./routers/settings'));
+
 // /api/sessions/*
 const sessions = require('./routers/sessions');
 app.use("/api/sessions", sessions.router);
@@ -120,11 +116,6 @@ client.connect().then(async (client) => {
                     WebSocketServerV2.emit('connection', ws, request);
                 });
                 return;
-            case "/messaging-gateway":
-                MessagingGatewayServerV1.handleUpgrade(request, socket, head, (ws) => {
-                    MessagingGatewayServerV1.emit('connection', ws, request);
-                });
-                return;
             default:
                 socket.destroy();
                 return;
@@ -138,9 +129,6 @@ client.connect().then(async (client) => {
     };
 
     const { WebSocketServerV2 } = require("./routers/ws/WebSocketServerV2");
-    const { MessagingGatewayServerV1 } = require("./routers/ws/MessagingGatewayServerV1");
-
-    exports.MessagingGatewayServerV1 = MessagingGatewayServerV1;
     exports.WebSocketServerV2 = WebSocketServerV2;
 
     helpers.auditLog(`Server Init, API is ready at http://127.0.0.1:${config.port ?? 8080}/ \n:D`, false);

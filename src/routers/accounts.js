@@ -1,12 +1,10 @@
 const router = require('express').Router();
 const helpers = require('../helpers');
 const middleware = require('../middleware');
-const { authenticateDeveloperToken, authenticateToken_optional } = require('../middleware');
+const { authenticateToken_optional } = require('../middleware');
 const { PullPlayerData, PushPlayerData, config } = require('../helpers');
 const express = require('express');
 const Fuse = require('fuse.js');
-const { WebSocketV2_MessageTemplate } = require('../index');
-const { MatchmakingModes, GetInstances } = require('./matchmaking');
 const { v7 } = require('uuid');
 const bcrypt = require('bcryptjs');
 const { rateLimit } = require('express-rate-limit');
@@ -89,25 +87,10 @@ router.get("/:id/public", authenticateToken_optional, async (req, res) => {
                     ) &&
                     !friendRequestSent
             };
-            
-            let instance = null;
-            if(Object.keys(clients).includes(id)) instance = 
-                (await GetInstances(clients[id].roomId))
-                .find(x => x.JoinCode == clients[id].joinCode);
-
-            let public = false;
-            if(instance != null) {
-                public = 
-                    instance.MatchmakingMode == MatchmakingModes.Public ||
-                    instance.MatchmakingMode == MatchmakingModes.Unlisted;         
-            }
     
             send.matchmaking_options = {
-                can_invite: Object.keys(clients).includes(id) &&
-                    clients[req.user.id].joinCode != clients[id].joinCode,
-                can_go_to: 
-                    public &&
-                    clients[req.user.id].joinCode != clients[id].joinCode
+                can_invite: false, // FIXME
+                can_go_to: false, // FIXME
             };
 
         }
@@ -140,24 +123,6 @@ router.get("/:username/ID", async (req, res) => {
     if(id === null) return res.status(404).send("User not present in database.");
 
     return res.status(200).send({ id: id, message: `User ${username} found in database with ID ${id}`});
-});
-
-router.get("/:id/edit", authenticateDeveloperToken, async (req, res) => {
-    var {id} = req.params;
-    var data = await PullPlayerData(id);
-    if(data === null) return res.status(404).send("Account not found.");
-    else return res.status(200).json(data);
-});
-
-router.post("/:id/edit", authenticateDeveloperToken, async (req, res) => {
-    var {id} = req.params;
-
-    try {
-        await PushPlayerData(id, req.body);
-        res.status(200).send();
-    } catch {
-        res.status(500).send();
-    }
 });
 
 router.post("/nickname", middleware.authenticateToken, async (req, res) => {
@@ -245,60 +210,6 @@ router.post("/report", middleware.authenticateToken, async (req, res) => {
     await helpers.onPlayerReportedCallback(report);
 });
 
-//Ban a user's account
-router.post("/:id/ban", middleware.authenticateDeveloperToken, async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { reason, duration } = req.body;
-          
-        await helpers.BanPlayer(id, reason, duration, req.user.id);
-          
-        helpers.auditLog(`!DEVELOPER ACTION! User ${id} was banned for ${duration} hours by moderator ${req.user.username}.`, false);
-        res.sendStatus(200);
-    } catch (ex) {
-        res.sendStatus(500);
-        throw ex;
-    }
-});
-
-//Set a user's currency balance.
-router.post("/:id/currency/set", middleware.authenticateDeveloperToken, async (req, res) => {
-    const { id } = req.params;
-    const { amount } = req.body;
-     
-    let data = await helpers.PullPlayerData(id);
-    if(data === null) return res.status(404).send("User not found!");
-
-    if(amount < 0) return res.status(400).send("Final currency amount cannot be less than 0.");
-
-    data.private.currency = amount;
-
-    await helpers.PushPlayerData(id, data);
-
-    helpers.auditLog(`!DEVELOPER ACTION! User ${req.user.username} with ID ${req.user.id} set user ${id}'s currency to ${amount}.`, false);
-
-    res.status(200).send("Action successful.");
-});
-
-//Modify a user's currency balance.
-router.post("/:id/currency/modify", middleware.authenticateDeveloperToken, async (req, res) => {
-    const { id } = req.params;
-    const { amount } = req.body;
-     
-    let data = await helpers.PullPlayerData(id);
-    if(data === null) return res.status(404).send("User not found!");
-
-    if(!(data.private.currency + amount >= 0)) return res.status(400).send("Final currency amount cannot be less than 0.");
-
-    data.private.currency += amount;
-
-    await helpers.PushPlayerData(id, data);
-
-    helpers.auditLog(`!DEVELOPER ACTION! User ${req.user.username} with ID ${req.user.id} modified user ${id}'s currency balance by ${amount}, with a final balance of ${data.private.currency}.`, false);
-
-    res.status(200).send("Action successful.");
-});
-
 router.get("/search", async (req, res) => {
     var {type, query, case_sensitive} = req.query;
     if(typeof query != 'string') return res.status(400).send("No query specified!");
@@ -342,105 +253,10 @@ router.get("/search", async (req, res) => {
     return res.status(200).json(finalResults);
 });
 
-router.route("/:id/tags/:tag").
-    put(middleware.authenticateDeveloperToken, async (req, res) => {
-        try {
-            const { id, tag} = req.params;
-
-            const account = await helpers.PullPlayerData(id);
-            if(account === null) return res.status(404).send({code: "user_not_found", message: "A user with that ID does not exist in our records."});
-
-            if(!account.private.availableTags.includes(tag)) {
-                account.private.availableTags.push(tag);
-                await helpers.PushPlayerData(id, account);
-            }
-
-            helpers.auditLog(`!DEVELOPER ACTION! User ${req.user.username} with ID ${req.user.id} added tag ${tag} to user ${id}.`, false);
-            res.sendStatus(200);
-        } catch (ex) {
-            res.sendStatus(500);
-            throw ex;
-        }
-    })
-    .delete(middleware.authenticateDeveloperToken, async (req, res) => {
-        try {
-            const { id, tag} = req.params;
-
-            const account = await helpers.PullPlayerData(id);
-            if(account === null) return res.status(404).send({code: "user_not_found", message: "A user with that ID does not exist in our records."});
-
-            if(account.private.availableTags.includes(tag)) {
-                account.private.availableTags.splice(account.private.availableTags.indexOf(tag), 1);
-                await helpers.PushPlayerData(id, account);
-            }
-
-            helpers.auditLog(`!DEVELOPER ACTION! User ${req.user.username} with ID ${req.user.id} removed tag ${tag} from user ${id}.`, false);
-            res.sendStatus(200);
-        } catch (ex) {
-            res.sendStatus(500);
-            throw ex;
-        }
-    });
-
 router.post('/invite', middleware.authenticateToken, async (req, res) => {
-    var { id, expiresAfter } = req.body;
-
-    if(typeof id != 'string') return res.status(400).send({code: "unspecified_parameter", message: "You did not specify the player to invite."});
-    if(typeof expiresAfter != 'string') expiresAfter = 300000;
-    else {
-        expiresAfter = parseInt(expiresAfter);
-        if(isNaN(expiresAfter)) expiresAfter = 300000; // not gonna bother responding with an error, just default the value
-    }
-
-    const self = await helpers.PullPlayerData(req.user.id);
-
-    const clients = require('./ws/WebSocketServerV2').ws_connected_clients;
-    if(!Object.keys(clients).includes(id)) return res.status(400).send({code: "player_not_online", message: "That player is not online. Please try again later."});
-    if(!Object.keys(clients).includes(req.user.id)) return res.status(400).send({code: "self_not_online", message: "You are not currently in-game."});
-    const data = await helpers.PullPlayerData(id);
-    if(data === null) return res.status(404).send({code: "player_not_found", message: "That player does not exist."});
-
-    // the joinCode to allow the client to join the room is privellaged information,
-    // and should NEVER be sent unless we want the client to join a room.
-    const notification = {
-        template: "invite",
-        parameters: {
-            sendingPlayer: req.user.id,
-            headerText: "Invite Recieved",
-            bodyText: `@${self.public.username} has invited you to play with them!`,
-            cancelText: "Decline",
-            continueText: "Accept",
-            sentAt: Date.now().toString()
-        }
-    };
-
-    if(data.notifications.findIndex(item => item.template === 'invite' && item.parameters.sendingPlayer === req.user.id) === -1) {
-        data.notifications.push(notification);
-        await helpers.PushPlayerData(id, data);
-        var send = WebSocketV2_MessageTemplate;
-        send.code = "standard_notification_recieved";
-        send.data = {};
-        require('./ws/WebSocketServerV2').ws_connected_clients[id].socket.send(JSON.stringify(send, null, 5));
-        return res.sendStatus(200);
-    }
-
-    return res.status(400).send({code: "invite_denied", message: "You can only send a player ONE invite until they accept or decline it. After that you may send them ONE more, and the process repeats."});
-});
-
-router.post('/force-pull', middleware.authenticateDeveloperToken, async (req, res) => {
-    var { id } = req.body;
-
-    if(typeof id != 'string') return res.status(400).send({code: "unspecified_parameter", message: "You did not specify the player to invite."});
-
-    const clients = require('./ws/WebSocketServerV2').ws_connected_clients;
-    if(!Object.keys(clients).includes(id)) return res.status(400).send({code: "player_not_online", message: "That player is not online. Please try again later."});
-    if(!Object.keys(clients).includes(req.user.id)) return res.status(400).send({code: "self_not_online", message: "You are not currently in-game."});
-    const data = await helpers.PullPlayerData(id);
-    if(data === null) return res.status(404).send({code: "player_not_found", message: "That player does not exist."});
-
-    var selfClient = clients[req.user.id];
-    clients[id].socket.emit('force-pull', selfClient.roomId, selfClient.joinCode);
-    res.sendStatus(200);
+    void req;
+    void res;
+    // TODO
 });
 
 router.post('/set-pfp/:id', middleware.authenticateToken, async (req, res) => {

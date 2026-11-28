@@ -6,12 +6,6 @@ const { auditLog, config } = require('../../helpers');
 /**
  * @typedef Connection
  * @property {WebSocket.Socket} socket
- * @property {number} version
- * @property {string} instanceId
- * @property {string} roomId
- * @property {string} subroomId
- * @property {string} globalInstanceId
- * @property {string} joinCode
  */
 
 /**
@@ -115,24 +109,18 @@ WebSocketServerV2.on('connection', (Socket) => {
             ConnectedUserData.nickname = playerData.public.nickname;
             ConnectedUserData.isAuthenticated = true;
             ConnectedUserData.username = tokenData.username;
-            ConnectedUserData.isCreativeToolsBetaProgramMember = playerData.private.availableTags.includes("Creative Tools Beta Program Member");
             ConnectedUserData.isDeveloper = tokenData.developer;
             ConnectedUserData.tags = playerData.private.availableTags;
 
             var final_send = WebSocketV2_MessageTemplate;
-            final_send.code = "authentication_success";
+                final_send.code = "authentication_success";
+                
             final_send.data = {
                 message: `Welcome back to Compensation VR.\nYou have ${playerData.notifications.length} unread notifications.`
             };
 
             ws_connected_clients[ConnectedUserData.uid] = {
                 socket: Socket,
-                version: 2,
-                instanceId: null,
-                roomId: null,
-                subroomId: null,
-                globalInstanceId: null,
-                joinCode: null
             };
 
             if (config.debug?.log_connection_events)
@@ -173,9 +161,6 @@ WebSocketServerV2.on('connection', (Socket) => {
         if (!ConnectedUserData.isAuthenticated)
             return;
         if (!Object.keys(ws_connected_clients).includes(ConnectedUserData.uid))
-            return;
-
-        if (ws_connected_clients[ConnectedUserData.uid].version !== 2)
             return;
 
         delete ws_connected_clients[ConnectedUserData.uid];

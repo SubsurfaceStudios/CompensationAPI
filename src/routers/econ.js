@@ -6,32 +6,12 @@ const middleware = require('../middleware');
 router.route("/item/:id/info")
     .get(async (req, res) => {
         // Learned my lesson on this one thanks CodeQL
-        var {id} = req.params;
+        var { id } = req.params;
 
         var data = await PullItem(id);
-        if(data === null) return res.sendStatus(404);
+        if (data === null) return res.sendStatus(404);
 
         return res.status(200).json(data);
-    })
-    .post(middleware.authenticateDeveloperToken, async (req, res) => {
-        var {id} = req.params;
-
-        try {
-            await PushItem(id, req.body);
-            return res.sendStatus(200);
-        } catch (ex) {
-            res.sendStatus(500);
-            throw ex;
-        }
-    })
-    .put(middleware.authenticateDeveloperToken, async (req, res) => {
-        var id = await require('../index')
-            .mongoClient
-            .db(config.database.mongodb_database_name)
-            .collection('items')
-            .countDocuments({});
-        await PushItem(id.toString(), req.body);
-        res.status(200).send();
     });
 
 router.post("/item/buy", middleware.authenticateToken, async (req, res) => {

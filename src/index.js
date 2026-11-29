@@ -70,6 +70,10 @@ app.use("/api/settings", require('./routers/settings'));
 const sessions = require('./routers/sessions');
 app.use("/api/sessions", sessions.router);
 
+// /api/instances/*
+const instances = require('./routers/instances');
+app.use("/api/instances", instances.router);
+
 
 //#endregion
 

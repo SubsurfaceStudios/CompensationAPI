@@ -110,7 +110,7 @@ class RoomInstanceCollection {
 		const keys = Object.keys(this.#instancesByInstanceId);
 		for (let index = 0; index < keys.length; index++) {
 			/** @type {RoomInstance} */
-			const instance = keys[index];
+			const instance = this.#instancesByInstanceId[keys[index]];
 			
 			const ids = instance.prune();
 
@@ -129,6 +129,7 @@ class RoomInstanceCollection {
 	 * @param {RoomInstance} instance 
 	 */
 	#registerInstance(instance) {
+		this.#instancesByRoomId[instance.RoomID] ??= [];
 		this.#instancesByRoomId[instance.RoomID].push(instance);
 		this.#instancesByInstanceId[instance.InstanceID] = instance;
 	}

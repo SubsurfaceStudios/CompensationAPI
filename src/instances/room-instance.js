@@ -121,8 +121,8 @@ class RoomInstance {
 		this.RoomID = roomId;
 		this.InstanceID = v7();
 		this.Privacy = privacy;
-		this.#subrooms = {};
-		this.#playerSubrooms = {};
+		this.#subrooms = new Map();
+		this.#playerSubrooms = new Map();
 	}
 }
 

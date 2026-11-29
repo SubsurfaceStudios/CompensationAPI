@@ -1,12 +1,55 @@
 const { InstancePrivacy } = require("./instance-privacy");
 const { RoomInstance } = require("./room-instance");
 
+/**
+ * This whole system is profoundly inefficient and won't scale (unlike /dev/null),
+ * but it should be sufficient until we move to the new API (fingers crossed, soon).
+ */
 class RoomInstanceCollection {
 	/** @type {Map<string, RoomInstance[]>} */
 	#instancesByRoomId;
 
-	/** @type Map<string, RoomInstance> */
+	/** @type {Map<string, RoomInstance>} */
 	#instancesByInstanceId;
+
+	/** @type {Map<string, RoomInstance>} */
+	#instancesByPlayerId;
+
+	/**
+	 * 
+	 * @param {string} playerId 
+	 * @returns RoomInstance
+	 */
+	getPlayerInstance(playerId) {
+		return this.#instancesByPlayerId[playerId];
+	}
+
+	/**
+	 * 
+	 * @param {string} playerId 
+	 * @param {RoomInstance} instance 
+	 * @param {string} subroomId 
+	 * @param {Date} leaseEndDate 
+	 */
+	setPlayerInstance(playerId, instance, subroomId, leaseEndDate) {
+		this.#instancesByPlayerId[playerId] = instance;
+		instance.addPlayer(playerId, subroomId, leaseEndDate);
+	}
+
+	/**
+	 * 
+	 * @param {string} playerId 
+	 * @param {Date} leaseEndDate 
+	 * @returns {boolean} Whether or not the player is actually in an instance.
+	 */
+	extendPlayerLease(playerId, leaseEndDate) {
+		if (!this.#instancesByPlayerId[playerId]) {
+			return false;
+		}
+
+		this.#instancesByPlayerId[playerId].extendPlayerLease(playerId, leaseEndDate);
+		return true;
+	}
 
 	/**
 	 * 
@@ -69,11 +112,15 @@ class RoomInstanceCollection {
 			/** @type {RoomInstance} */
 			const instance = keys[index];
 			
-			instance.prune();
+			const ids = instance.prune();
 
 			if (instance.getTotalPlayerCount() < 1) {
 				this.#unregisterInstance(instance);
 			}
+
+			ids.forEach(id => {
+				delete this.#instancesByPlayerId[id];
+			}, this);
 		}
 	}
 
@@ -100,6 +147,7 @@ class RoomInstanceCollection {
 	constructor() {
 		this.#instancesByRoomId = new Map();
 		this.#instancesByInstanceId = new Map();
+		this.#instancesByPlayerId = new Map();
 	}
 }
 

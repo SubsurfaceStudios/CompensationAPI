@@ -53,10 +53,19 @@ class RoomInstance {
 		delete this.#playerSubrooms[playerId];
 	}
 
+	/**
+	 * 
+	 * @param {string} subroomId 
+	 * @returns {SubroomInstance}
+	 */
 	getSubroom(subroomId) {
 		return this.#subrooms[subroomId];
 	}
 
+	/**
+	 * 
+	 * @returns {number}
+	 */
 	getTotalPlayerCount() {
 		return this.#playerSubrooms.size;
 	}
@@ -73,16 +82,23 @@ class RoomInstance {
 
 	/**
 	 * Removes all players with expired leases from the subrooms of this room instance.
+	 * @returns {string[]}
 	 */
 	prune() {
+		let ids = [];
+
 		this.#subrooms.forEach((subroom, key, map) => {
 			let prunedIds = subroom.prune();
 			this.#pruneIds(prunedIds);
 
+			ids.push(...prunedIds);
+
 			if (subroom.getPlayerCount() < 1) {
 				map.delete(key);
 			}
-		});
+		}, this);
+
+		return ids;
 	}
 
 	/**
@@ -92,7 +108,7 @@ class RoomInstance {
 	#pruneIds(ids) {
 		ids.forEach(id => {
 			delete this.#playerSubrooms[id];
-		});
+		}, this);
 	}
 
 	/**

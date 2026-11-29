@@ -19,7 +19,7 @@ class SubroomInstance {
 				map.delete(key);
 				removed.push(key);
 			}
-		});
+		}, this);
 	}
 
 	/**

@@ -149,7 +149,7 @@ router.post("/heartbeat", authenticateToken, async (req, res) => {
 			res.status(200).json({
 				Success: true,
 				Data: {
-					TTL: 60 * INSTANCE_LEASE_MINUTES, // measured in seconds
+					TTL: 60 * INSTANCE_LEASE_MINUTES * 0.25, // measured in seconds
 				}
 			});
 		} else {

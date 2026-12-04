@@ -28,7 +28,7 @@ class SubroomInstance {
 	 * @param {Date} endDate 
 	 */
 	extendPlayerLease(playerId, endDate) {
-		this.#playerLeases[playerId] = endDate;
+		this.#playerLeases.set(playerId, endDate);
 	}
 
 	/**
@@ -37,7 +37,7 @@ class SubroomInstance {
 	 * @param {Date} leaseEndDate 
 	 */
 	addPlayer(playerId, leaseEndDate) {
-		this.#playerLeases[playerId] = leaseEndDate;
+		this.#playerLeases.set(playerId, leaseEndDate);
 	}
 
 	/**
@@ -45,11 +45,11 @@ class SubroomInstance {
 	 * @param {string} playerId 
 	 */
 	removePlayer(playerId) {
-		this.#playerLeases.splice(this.#playerLeases.indexOf(playerId), 1);
+		this.#playerLeases.delete(playerId);
 	}
 	
 	getPlayerCount() {
-		return this.#playerLeases.length;
+		return this.#playerLeases.size;
 	}
 
 	constructor() {

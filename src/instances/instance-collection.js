@@ -21,7 +21,7 @@ class RoomInstanceCollection {
 	 * @returns RoomInstance
 	 */
 	getPlayerInstance(playerId) {
-		return this.#instancesByPlayerId[playerId];
+		return this.#instancesByPlayerId.get(playerId);
 	}
 
 	/**
@@ -32,7 +32,13 @@ class RoomInstanceCollection {
 	 * @param {Date} leaseEndDate 
 	 */
 	setPlayerInstance(playerId, instance, subroomId, leaseEndDate) {
-		this.#instancesByPlayerId[playerId] = instance;
+		const currentInstance = this.#instancesByPlayerId.get(playerId);
+
+		if (currentInstance) {
+			currentInstance.removePlayer(playerId);
+		}
+
+		this.#instancesByPlayerId.set(playerId, instance);
 		instance.addPlayer(playerId, subroomId, leaseEndDate);
 	}
 
@@ -43,11 +49,13 @@ class RoomInstanceCollection {
 	 * @returns {boolean} Whether or not the player is actually in an instance.
 	 */
 	extendPlayerLease(playerId, leaseEndDate) {
-		if (!this.#instancesByPlayerId[playerId]) {
+		const instance = this.#instancesByPlayerId.get(playerId);
+
+		if (!instance) {
 			return false;
 		}
 
-		this.#instancesByPlayerId[playerId].extendPlayerLease(playerId, leaseEndDate);
+		instance.extendPlayerLease(playerId, leaseEndDate);
 		return true;
 	}
 
@@ -57,7 +65,7 @@ class RoomInstanceCollection {
 	 * @returns {RoomInstance}
 	 */
 	getInstanceById(instanceId) {
-		return this.#instancesByInstanceId[instanceId];
+		return this.#instancesByInstanceId.get(instanceId);
 	}
 	
 	/**
@@ -67,7 +75,9 @@ class RoomInstanceCollection {
 	 */
 	getPublicInstance(roomId) {
 		/** @type {RoomInstance[]} */
-		const arr = this.#instancesByRoomId[roomId] ?? [];
+		const arr = this.#instancesByRoomId.get(roomId) ?? [];
+
+		arr.sort((a, b) => b.getTotalPlayerCount() - a.getTotalPlayerCount());
 
 		for (let index = 0; index < arr.length; index++) {
 			const instance = arr[index];
@@ -110,7 +120,7 @@ class RoomInstanceCollection {
 		const keys = Object.keys(this.#instancesByInstanceId);
 		for (let index = 0; index < keys.length; index++) {
 			/** @type {RoomInstance} */
-			const instance = this.#instancesByInstanceId[keys[index]];
+			const instance = this.#instancesByInstanceId.get(keys[index]);
 			
 			const ids = instance.prune();
 
@@ -119,7 +129,7 @@ class RoomInstanceCollection {
 			}
 
 			ids.forEach(id => {
-				delete this.#instancesByPlayerId[id];
+				this.#instancesByPlayerId.delete(id);
 			}, this);
 		}
 	}
@@ -129,9 +139,12 @@ class RoomInstanceCollection {
 	 * @param {RoomInstance} instance 
 	 */
 	#registerInstance(instance) {
-		this.#instancesByRoomId[instance.RoomID] ??= [];
-		this.#instancesByRoomId[instance.RoomID].push(instance);
-		this.#instancesByInstanceId[instance.InstanceID] = instance;
+		if (!this.#instancesByRoomId.has(instance.RoomID)) {
+			this.#instancesByRoomId.set(instance.RoomID, []);
+		}
+		this.#instancesByRoomId.get(instance.RoomID).push(instance);
+
+		this.#instancesByInstanceId.set(instance.InstanceID, instance);
 	}
 
 	/**
@@ -139,9 +152,9 @@ class RoomInstanceCollection {
 	 * @param {RoomInstance} instance 
 	 */
 	#unregisterInstance(instance) {
-		delete this.#instancesByInstanceId[instance.InstanceID];
+		this.#instancesByInstanceId.delete(instance.InstanceID);
 
-		let arr = this.#instancesByRoomId[instance.RoomID];
+		let arr = this.#instancesByRoomId.get(instance.RoomID);
 		arr.splice(arr.indexOf(arr), 1);
 	}
 

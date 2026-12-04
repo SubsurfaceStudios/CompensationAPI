@@ -29,28 +29,32 @@ class RoomInstance {
 	 */
 	addPlayer(playerId, subroomId, leaseEndDate) {
 		if (this.#playerSubrooms.has(playerId)) {
-			this.#subrooms[this.#playerSubrooms[playerId]].removePlayer(playerId);
+			this.#subrooms.get(this.#playerSubrooms.get(playerId)).removePlayer(playerId);
 		}
 
 		// ensure there is always an instance of the specified subroom
 		if (!this.#subrooms.has(subroomId)) {
-			this.#subrooms[subroomId] = new SubroomInstance();
+			this.#subrooms.set(subroomId, new SubroomInstance());
 		}
 
-		this.#subrooms[subroomId].addPlayer(playerId, leaseEndDate);
-		this.#playerSubrooms[playerId] = subroomId;
+		this.#subrooms.get(subroomId).addPlayer(playerId, leaseEndDate);
+		this.#playerSubrooms.set(playerId, subroomId);
 	}
 
+	/**
+	 * 
+	 * @param {string} playerId 
+	 */
 	removePlayer(playerId) {
-		let subroomId = this.#playerSubrooms[playerId];
+		let subroomId = this.#playerSubrooms.get(playerId);
 
-		this.#subrooms[subroomId].removePlayer(playerId);
+		this.#subrooms.get(subroomId).removePlayer(playerId);
 
-		if (this.#subrooms[subroomId].getPlayerCount() < 1) {
-			delete this.#subrooms[subroomId];
+		if (this.#subrooms.get(subroomId).getPlayerCount() < 1) {
+			this.#subrooms.delete(subroomId);
 		}
 
-		delete this.#playerSubrooms[playerId];
+		this.#playerSubrooms.delete(playerId);
 	}
 
 	/**
@@ -59,7 +63,7 @@ class RoomInstance {
 	 * @returns {SubroomInstance}
 	 */
 	getSubroom(subroomId) {
-		return this.#subrooms[subroomId];
+		return this.#subrooms.get(subroomId);
 	}
 
 	/**
@@ -75,9 +79,9 @@ class RoomInstance {
 	 * @param {Date} endDate 
 	 */
 	extendPlayerLease(playerId, endDate) {
-		let subroomId = this.#playerSubrooms[playerId];
+		let subroomId = this.#playerSubrooms.get(playerId);
 
-		this.#subrooms[subroomId].extendPlayerLease(playerId, endDate);
+		this.#subrooms.get(subroomId).extendPlayerLease(playerId, endDate);
 	}
 
 	/**
@@ -107,7 +111,7 @@ class RoomInstance {
 	 */
 	#pruneIds(ids) {
 		ids.forEach(id => {
-			delete this.#playerSubrooms[id];
+			this.#playerSubrooms.delete(id);
 		}, this);
 	}
 

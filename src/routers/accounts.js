@@ -11,6 +11,8 @@ const { rateLimit } = require('express-rate-limit');
 const { randomBytes } = require('node:crypto');
 const { SESSION_DURATION_DAYS } = require('./sessions');
 const jwt = require('jsonwebtoken');
+const { INSTANCES } = require('./instances');
+const { InstancePrivacy } = require('../instances');
 
 router.use(express.urlencoded({extended: false}));
 
@@ -27,79 +29,81 @@ const accountCreationLimit = rateLimit({
 router.get("/:id/public", authenticateToken_optional, async (req, res) => {
     const { id } = req.params;
     let data = await helpers.PullPlayerData(id);
-    let authenticated = typeof req.user == 'object';
-    
-    if (data !== null) {
-        var send = data.public;
-        const clients = require('./ws/WebSocketServerV2').ws_connected_clients;
 
-        send.presence = typeof clients[id] == 'object' 
-        ? {
-            online: true,
-            roomId: clients[id].roomId
-        } : {
-            online: false,
-            roomId: null
+    if (!data) {
+        return res.status(404).json({
+            Success: false,
+            Error: {
+                Code: "account_not_found",
+                Message: `Account with ID of ${id} not found. Please check your request for errors.`
+            }
+        });
+    }
+    
+    let send = data.public;
+
+    const ourInstance = INSTANCES.getPlayerInstance(req.user.id);
+    const theirInstance = INSTANCES.getPlayerInstance(id);
+
+    send.presence = {
+        online: Boolean(theirInstance),
+        roomId: theirInstance?.RoomID,
+    };
+
+    if(req.user) {
+        let own = await helpers.PullPlayerData(req.user.id);
+
+        let areAcquaintances = own.private.acquaintances.includes(id);
+        let areFriends = own.private.friends.includes(id);
+        let areFavoriteFriends = own.private.favoriteFriends.includes(id);
+
+        let friendRequestSent = 
+            own.private.friendRequestsSent.includes(id);
+
+        send.social_options = {
+            can_send_friend_request:
+                !areAcquaintances &&
+                !areFriends &&
+                !areFavoriteFriends &&
+                !friendRequestSent,
+            can_make_acquaintance:
+                !areAcquaintances &&
+                (
+                    areFriends ||
+                    areFavoriteFriends
+                ) &&
+                !friendRequestSent,
+            can_make_friend:
+                !areFriends &&
+                (
+                    areAcquaintances ||
+                    areFavoriteFriends
+                ) &&
+                !friendRequestSent,
+            can_make_favorite_friend:
+                !areFavoriteFriends &&
+                (
+                    areAcquaintances ||
+                    areFriends
+                ) &&
+                !friendRequestSent,
+            can_remove_friend:
+                (
+                    areAcquaintances ||
+                    areFriends ||
+                    areFavoriteFriends
+                ) &&
+                !friendRequestSent
         };
 
-        if(authenticated && Object.keys(clients).includes(req?.user?.id)) {
-            let own = await helpers.PullPlayerData(req.user.id);
+        send.matchmaking_options = {
+            can_invite: Boolean(theirInstance) && Boolean(ourInstance) && theirInstance != ourInstance,
+            can_go_to: Boolean(theirInstance) && theirInstance.Privacy == InstancePrivacy.PUBLIC,
+        };
 
-            let areAcquaintances = own.private.acquaintances.includes(id);
-            let areFriends = own.private.friends.includes(id);
-            let areFavoriteFriends = own.private.favoriteFriends.includes(id);
-
-            let friendRequestSent = 
-                own.private.friendRequestsSent.includes(id);
-
-            send.social_options = {
-                can_send_friend_request:
-                    !areAcquaintances &&
-                    !areFriends &&
-                    !areFavoriteFriends &&
-                    !friendRequestSent,
-                can_make_acquaintance:
-                    !areAcquaintances &&
-                    (
-                        areFriends ||
-                        areFavoriteFriends
-                    ) &&
-                    !friendRequestSent,
-                can_make_friend:
-                    !areFriends &&
-                    (
-                        areAcquaintances ||
-                        areFavoriteFriends
-                    ) &&
-                    !friendRequestSent,
-                can_make_favorite_friend:
-                    !areFavoriteFriends &&
-                    (
-                        areAcquaintances ||
-                        areFriends
-                    ) &&
-                    !friendRequestSent,
-                can_remove_friend:
-                    (
-                        areAcquaintances ||
-                        areFriends ||
-                        areFavoriteFriends
-                    ) &&
-                    !friendRequestSent
-            };
-    
-            send.matchmaking_options = {
-                can_invite: false, // FIXME
-                can_go_to: false, // FIXME
-            };
-
-        }
-
-
-        return res.status(200).send(send);
-    } else {
-        return res.status(404).send({message: `Account with ID of ${id} not found. Please check your request for errors.`, code: "account_not_found"});
     }
+
+    return res.status(200).json(send);
 });
 
 //(Authorized) Call to get the private account data of a user.

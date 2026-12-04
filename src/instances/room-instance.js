@@ -68,6 +68,15 @@ class RoomInstance {
 
 	/**
 	 * 
+	 * @param {string} playerId 
+	 * @returns {string}
+	 */
+	getPlayerSubroomId(playerId) {
+		return this.#playerSubrooms.get(playerId);
+	}
+
+	/**
+	 * 
 	 * @returns {number}
 	 */
 	getTotalPlayerCount() {

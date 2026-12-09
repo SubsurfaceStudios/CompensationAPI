@@ -155,7 +155,10 @@ class RoomInstanceCollection {
 		this.#instancesByInstanceId.delete(instance.InstanceID);
 
 		let arr = this.#instancesByRoomId.get(instance.RoomID);
-		arr.splice(arr.indexOf(arr), 1);
+		arr.splice(arr.indexOf(instance), 1);
+		if (arr.length < 1) {
+			this.#instancesByRoomId.delete(instance.RoomID);
+		}
 	}
 
 	constructor() {

@@ -1,6 +1,6 @@
 {
   "name": "compensation-api",
-  "version": "2.1.0",
+  "version": "3.0.0",
   "description": "The Compensation VR API.",
   "main": "src/index.js",
   "scripts": {

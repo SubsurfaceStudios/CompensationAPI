@@ -20,6 +20,8 @@ class SubroomInstance {
 				removed.push(key);
 			}
 		}, this);
+
+		return removed;
 	}
 
 	/**

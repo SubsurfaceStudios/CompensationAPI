@@ -42,7 +42,6 @@ router.get("/:id/public", authenticateToken_optional, async (req, res) => {
     
     let send = data.public;
 
-    const ourInstance = INSTANCES.getPlayerInstance(req.user.id);
     const theirInstance = INSTANCES.getPlayerInstance(id);
 
     send.presence = {
@@ -51,6 +50,7 @@ router.get("/:id/public", authenticateToken_optional, async (req, res) => {
     };
 
     if(req.user) {
+        const ourInstance = INSTANCES.getPlayerInstance(req.user.id);
         let own = await helpers.PullPlayerData(req.user.id);
 
         let areAcquaintances = own.private.acquaintances.includes(id);

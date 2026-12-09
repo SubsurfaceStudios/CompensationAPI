@@ -117,10 +117,9 @@ class RoomInstanceCollection {
 	}
 
 	prune() {
-		const keys = Object.keys(this.#instancesByInstanceId);
-		for (let index = 0; index < keys.length; index++) {
+		for (const key of this.#instancesByInstanceId.keys()) {
 			/** @type {RoomInstance} */
-			const instance = this.#instancesByInstanceId.get(keys[index]);
+			const instance = this.#instancesByInstanceId.get(key);
 			
 			const ids = instance.prune();
 

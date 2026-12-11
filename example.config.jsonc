@@ -28,16 +28,16 @@
 			// NOTE: Due to language restrictions, service URLs must end with
 			// a trailing forward slash (/) to be handled properly by the game.
 			"Services": {
-					"Accounts": "http://localhost:8080/api/accounts/",
-					"Authentication": "http://localhost:8080/api/auth/",
-					"Economy": "http://localhost:6969/api/econ/",
-					"Images": "http://localhost:6969/img/",
-					"Instances": "http://localhost:6969/api/instances/",
-					"Notifications": "http://localhost:6969/api/notifications/",
-					"Rooms": "http://localhost:6969/api/rooms/",
-					"Settings": "http://localhost:6969/api/settings/",
-					"Sessions": "http://localhost:6969/api/sessions/",
-					"Social": "http://localhost:6969/api/social/"
+					"Accounts": "http://localhost:8080/api/",
+					"Authentication": "http://localhost:8080/api/",
+					"Economy": "http://localhost:8080/api/",
+					"Images": "http://localhost:8080/img/",
+					"Instances": "http://localhost:8080/api/",
+					"Notifications": "http://localhost:8080/api/",
+					"Rooms": "http://localhost:8080/api/",
+					"Settings": "http://localhost:8080/api/",
+					"Sessions": "http://localhost:8080/api/",
+					"Social": "http://localhost:8080/api/"
 			},
 
 			// Whether or not your server is accepting new users. This is displayed

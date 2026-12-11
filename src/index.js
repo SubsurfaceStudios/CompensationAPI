@@ -4,12 +4,6 @@ const RateLimit = require('express-rate-limit');
 const helpers = require('./helpers');
 const config = helpers.config;
 
-const WebSocketV2_MessageTemplate = {
-    code: "string",
-    data: {}
-};
-exports.WebSocketV2_MessageTemplate = WebSocketV2_MessageTemplate;
-
 const app = express();
 app.set('trust proxy', 1);
 
@@ -38,7 +32,6 @@ app.use(fileUpload({
     limit: '50mb'
 }));
 
-//#region routers
 
 // /api/accounts/*
 app.use("/api/accounts", require("./routers/accounts"));
@@ -75,10 +68,6 @@ const instances = require('./routers/instances');
 app.use("/api/instances", instances.router);
 
 
-//#endregion
-
-//#region Miscellaneous Endpoints
-
 //Server test call
 app.get("/", async (req, res) => {
     return res.status(200).send("Pong!");
@@ -91,9 +80,7 @@ app.get("/api/dingus", async(req, res) => {
     //hmm
 });
 
-//#endregion
-
-const server = app.listen(config.port ?? 8080, '0.0.0.0');
+app.listen(config.port ?? 8080, '0.0.0.0');
 
 const { MongoClient } = require('mongodb');
 
@@ -111,29 +98,10 @@ client.connect().then(async (client) => {
     }
     
     console.log("MongoDB Connection Established.");
-    server.on("upgrade", (request, socket, head) => {
-        console.log(`WebSocket request made to ${request.url}, handling.`);
-        
-        switch (request.url) {
-            case "/ws-v2":
-                WebSocketServerV2.handleUpgrade(request, socket, head, (ws) => {
-                    WebSocketServerV2.emit('connection', ws, request);
-                });
-                return;
-            default:
-                socket.destroy();
-                return;
-        }
-    });
-    console.log('WebSockets initialized.');
     
     module.exports = {
-        mongoClient: client,
-        WebSocketV2_MessageTemplate: WebSocketV2_MessageTemplate
+        mongoClient: client
     };
-
-    const { WebSocketServerV2 } = require("./routers/ws/WebSocketServerV2");
-    exports.WebSocketServerV2 = WebSocketServerV2;
 
     helpers.auditLog(`Server Init, API is ready at http://127.0.0.1:${config.port ?? 8080}/ \n:D`, false);
     

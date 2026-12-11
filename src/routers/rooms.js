@@ -5,7 +5,6 @@ const express = require('express');
 const { v7 } = require('uuid');
 const { auditLog, PullPlayerData, config, S3 } = require('../helpers');
 const { default: rateLimit } = require('express-rate-limit');
-const { WebSocketV2_MessageTemplate } = require('../index');
 const { PutObjectCommand } = require('@aws-sdk/client-s3');
 
 // Base URL: /api/rooms/...
@@ -616,11 +615,6 @@ For more information, please see
             }
         );
 
-        var send = WebSocketV2_MessageTemplate;
-        send.code = "urgent_notification_recieved";
-        send.data = {};
-        require('./ws/WebSocketServerV2').ws_connected_clients[room.creator_id]?.socket?.send(JSON.stringify(send, null, 5));
-
         return res.status(200).json({
             code: "success",
             message: "The operation was successful."
@@ -743,11 +737,6 @@ You can appeal this decision on our Discord, the link is available at the page a
                 }
             }
         );
-
-        var send = WebSocketV2_MessageTemplate;
-        send.code = "urgent_notification_recieved";
-        send.data = {};
-        require('./ws/WebSocketServerV2').ws_connected_clients[room.creator_id]?.socket?.send(JSON.stringify(send, null, 5));
 
         return res.status(200).json({
             code: "success",
@@ -1304,8 +1293,6 @@ router.post("/room/:id/roles/:role_name/update", authenticateToken, requiresRoom
             }
         );
 
-        const keys = Object.keys(room.userPermissions);
-
         await roomAuditLog(id, req.user.id, {
             'previous_value': req.room.rolePermissions[role_name],
             'new_value': room.rolePermissions[role_name],
@@ -1317,12 +1304,6 @@ router.post("/room/:id/roles/:role_name/update", authenticateToken, requiresRoom
             code: "success",
             message: "The operation was successful."
         });
-
-        for (let i = 0; i < keys.length; i++) {
-            if (room.userPermissions[keys[i]] != role_name) continue;
-
-            require('./ws/WebSocketServerV2').ws_connected_clients[keys[i]]?.socket.emit('permission-update', id);
-        }
     } catch (ex) {
         res.status(500).json({
             code: "internal_error",
@@ -1392,11 +1373,6 @@ router.post("/room/:id/roles/:role_name/delete", authenticateToken, requiresRoom
             'note': null
         });
 
-        for (let i = 0; i < users.length; i++) {
-            const uid = users[i];
-            require('./ws/WebSocketServerV2').ws_connected_clients[uid]?.socket.emit('permission-update');
-        }
-
         res.status(200).json({
             code: "success",
             message: "The operation was successful."
@@ -1463,8 +1439,6 @@ router.post("/room/:id/user/:user_id/set-role/:role_name", authenticateToken, re
             },
             update
         );
-
-        require('./ws/WebSocketServerV2').ws_connected_clients[user_id]?.socket.emit('permission-update', id);
 
         await roomAuditLog(id, req.user.id, {
             'type': AuditEventType.UserRoleUpdate,

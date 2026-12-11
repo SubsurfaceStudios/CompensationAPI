@@ -56,7 +56,7 @@ module.exports = {
 /**
  * Pulls the full account data of a player.
  * @param {String} id The account ID of the player whose data should be retrieved.
- * @returns {Object} The player's account data.
+ * @returns {Promise<Object>} The player's account data.
  */
 async function PullPlayerData(id) {
     const db = require('./index').mongoClient.db(config.database.mongodb_database_name);
@@ -419,8 +419,4 @@ async function BanPlayer(id, reason, duration, moderator) {
 
     data.auth.bans.push(ban);
     await PushPlayerData(id, data);
-
-    let clients = require('./routers/ws/WebSocketServerV2').ws_connected_clients;
-    if(!Object.keys(clients).includes(id)) return;
-    clients[id].socket.close();
 }

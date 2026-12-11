@@ -80,6 +80,24 @@ app.get("/api/dingus", async(req, res) => {
     //hmm
 });
 
+// Used by the game to fetch config
+app.get("/sierra.json", (_, res) => {
+    if (config.server) {
+        res.status(200).json({
+            Success: true,
+            Data: config.server
+        });
+    } else {
+        return res.status(503).json({
+            Success: false,
+            Error: {
+                Code: "server_not_configured",
+                Message: "This server has not been configured to send its configuration via this route."
+            }
+        });
+    }
+});
+
 app.listen(config.port ?? 8080, '0.0.0.0');
 
 const { MongoClient } = require('mongodb');

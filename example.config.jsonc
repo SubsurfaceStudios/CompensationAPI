@@ -3,46 +3,55 @@
 	// Default: 8080
 	"port": 8080,
 
-	// Taken directly from Photon PUN 2 configuration.
-	"photon": {
-		// Set this using the value found in your Photon dashboard.
-		"AppIdRealtime": "<YOUR-PHOTON-REALTIME-APP-ID>",
-		// Can be left blank.
-		"AppIdFusion": "",
-		// Can be left blank.
-		"AppIdChat": "",
-		// Set this using the value found in your Photon dashboard.
-		"AppIdVoice": "YOUR-PHOTON-VOICE-APP-ID",
-		// Set this to the version of CVR you use on your server.
-		"AppVersion": "2.2.0",
-		// Leave as-is.
-		"UseNameServer": true,
-		// Leave as-is.
-		"FixedRegion": "eu",
-		// Leave as-is.
-		"Server": "",
-		// Leave as-is.
-		"Port": 0,
-		// Leave as-is.
-		"ProxyServer": "",
-		// Leave as-is.
-		"Protocol": 0,
-		// Leave as-is.
-		"EnableProtocolFallback": true,
-		// Leave as-is.
-		"AuthMode": 0,
-		// Leave as-is.
-		"EnableLobbyStatistics": false,
-		// Leave as-is.
-		"NetworkLogging": 1,
-		// Leave as-is.
-		"IsMasterServerAddress": false,
-		// Leave as-is.
-		"IsBestRegion": false,
-		// Leave as-is.
-		"IsDefaultNameServer": true,
-		// Leave as-is.
-		"IsDefaultPort": true
+	// Forwarded to the game almost-verbatim. Don't put anything sensitive
+	// in here.
+	"server": {
+			// Displayed to users who select your server in the menu.
+			"ServerName": "My Sierra Server",
+			// The versions of the game which your server supports.
+			"SupportedVersions": [
+					"3.0.0"
+			],
+
+			// Recommended format: "First Last <email@example.com>"
+			"Owner": "Rose <rose@subsurface.dev>",
+
+			// URL of your general website.
+			"Website": "https://example.com",
+			// The URL of your terms of service. Don't leave this blank.
+			"TermsOfService": "https://example.com",
+			// The URL of your privacy policy. Don't leave this blank.
+			"PrivacyPolicy": "https://example.com",
+
+			// A list of service addresses. This is to allow you to host
+			// each service separately if needed (e.g for horizontal scaling).
+			// NOTE: Due to language restrictions, service URLs must end with
+			// a trailing forward slash (/) to be handled properly by the game.
+			"Services": {
+					"Accounts": "http://localhost:8080/api/accounts/",
+					"Authentication": "http://localhost:8080/api/auth/",
+					"Economy": "http://localhost:6969/api/econ/",
+					"Images": "http://localhost:6969/img/",
+					"Instances": "http://localhost:6969/api/instances/",
+					"Notifications": "http://localhost:6969/api/notifications/",
+					"Rooms": "http://localhost:6969/api/rooms/",
+					"Settings": "http://localhost:6969/api/settings/",
+					"Sessions": "http://localhost:6969/api/sessions/",
+					"Social": "http://localhost:6969/api/social/"
+			},
+
+			// Whether or not your server is accepting new users. This is displayed
+			// to the client, as well as by POST /api/accounts to prevent registration when disabled.
+			"AcceptingNewUsers": false,
+
+			// Set this using the value found in your Photon dashboard.
+			"AppIdRealtime": "<your Photon Realtime app ID",
+			// Set this using the value found in your Photon dashboard.
+			"AppIdVoice": "<your Photon Voice app ID>",
+			// See https://doc.photonengine.com/realtime/v5/connection-and-authentication/regions
+			// In the future, we hope to switch instances dynamically,
+			// but at this time that is not yet implemented.
+			"PhotonRegion": "usw"
 	},
 
 	// Configuration for the database used by the API.
@@ -101,14 +110,6 @@
 
 	// Settings for debugging / developing the API itself.
 	"debug": {
-		// Logs the level of server load to the audit log very frequently.
-		// Default: false
-		"enable_load_logging": false,
-		// Prints a tabulated display of all live matchmaking instances
-		// every few minutes.
-		// Default: false
-		"trace_instances": false,
-		
 		// The identifier for this specific CVR server instance, used in the
 		// Discord webhook on audit logs. Leave blank, and the webhook won't
 		// be invoked.
@@ -116,9 +117,6 @@
 		// The URL that should be called to send a Discord webhook. Leave blank
 		// to prevent the webhook from being called.
 		"discord_webhook_url": "https://discord.com/YOUR-WEBHOOK-URL-HERE",
-
-		// The secret that should be used to verify Git webhooks.
-		"webhook_git_pull_secret": "YOUR-GIT-PULL-SECRET",
 
 		// The path that should be used for your log file.
 		// Default: ./data/cvr.log
@@ -129,21 +127,7 @@
 		// Possible values:
 		// 0: None
 		// 1: HTTP method and URL
-		"request_trace_level": 1,
-
-		// Whether or not an audit log should be dispatched every time a
-		// player connects or disconnects from WebSocketServerV2.
-		// Default: false.
-		"log_connection_events": false
-	},
-
-	// Used to configure the Automatic Error Reporting (AER) system.
-	"error_reporting": {
-		// An absolute or relative path to a public key for encrypting
-		// all received error reports.
-		"public_key_path": "/PATH/TO/YOUR/KEY.pub",
-		// The format of the public key.
-		"public_key_format": "openssh-public"
+		"request_trace_level": 1
 	},
 
 	// Settings related to in-game moderation.

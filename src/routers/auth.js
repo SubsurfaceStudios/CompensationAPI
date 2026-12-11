@@ -7,19 +7,6 @@ const { PullPlayerData, PushPlayerData, config } = helpers;
 
 const { generateSecret, generateURI } = require('otplib');
 
-router.get('/photon-info', async (req, res) => {
-    try {
-        return res.status(200).json(
-            config.photon
-        );
-    } catch (ex) {
-        res.status(500).json({
-            code: "internal_error",
-            message: "An internal server error occurred and we could not serve your request."
-        });
-    }
-});
-
 router.post('/enable-2fa', middleware.authenticateToken, async (req, res) => {
     try {
         const data = await helpers.PullPlayerData(req.user.id);

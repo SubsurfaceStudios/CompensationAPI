@@ -45,6 +45,17 @@ class RoomInstanceCollection {
 	/**
 	 * 
 	 * @param {string} playerId 
+	 */
+	removePlayer(playerId) {
+		const currentInstance = this.#instancesByPlayerId.get(playerId);
+
+		currentInstance.removePlayer(playerId);
+		this.#instancesByPlayerId.delete(playerId);
+	}
+
+	/**
+	 * 
+	 * @param {string} playerId 
 	 * @param {Date} leaseEndDate 
 	 * @returns {boolean} Whether or not the player is actually in an instance.
 	 */

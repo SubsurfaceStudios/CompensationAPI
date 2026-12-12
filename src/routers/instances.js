@@ -138,6 +138,39 @@ router.post("/", authenticateToken, async (req, res) => {
 	}
 });
 
+// DELETE /api/instances/ - Removes the player from their current instance.
+router.delete("/", authenticateToken, async (req, res) => {
+	try {
+		const userId = req.user.id;
+
+		const instance = INSTANCES.getPlayerInstance(userId);
+
+		if (!instance) {
+			return res.status(404).json({
+				Success: false,
+				Error: {
+					Code: "not_in_instance",
+					Message: "You are not currently in an instance."
+				}
+			});
+		}
+
+		INSTANCES.removePlayer(userId);
+
+		res.status(200).json({
+			Success: true
+		});
+	} catch (ex) {
+		res.status(500).json({
+			Success: false,
+			Error: {
+				Code: "internal_server_error",
+				Message: "An internal server error occurred while processing your request."
+			}
+		});
+		throw ex;
+	}
+});
 
 // POST /api/instances/player/<id>/
 router.post("/player/:id/", authenticateToken, async (req, res) => {

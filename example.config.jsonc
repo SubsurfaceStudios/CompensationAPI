@@ -31,7 +31,7 @@
 					"Accounts": "http://localhost:8080/api/",
 					"Authentication": "http://localhost:8080/api/",
 					"Economy": "http://localhost:8080/api/",
-					"Images": "http://localhost:8080/img/",
+					"Images": "http://localhost:8080/api/images/",
 					"Instances": "http://localhost:8080/api/",
 					"Notifications": "http://localhost:8080/api/",
 					"Rooms": "http://localhost:8080/api/",

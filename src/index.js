@@ -67,6 +67,10 @@ app.use("/api/sessions", sessions.router);
 const instances = require('./routers/instances');
 app.use("/api/instances", instances.router);
 
+// /api/images/*
+const images = require('./routers/images');
+app.use("/api/images", images.router);
+
 
 //Server test call
 app.get("/", async (req, res) => {

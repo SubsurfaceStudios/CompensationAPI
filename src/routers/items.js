@@ -65,6 +65,32 @@ router.get("/", middleware.authenticateToken_optional, async (req, res) => {
     }
 });
 
+router.get("/featured", async (req, res) => {
+    try {
+        const db = require('../index.js').mongoClient.db(config.database.mongodb_database_name);
+
+        // TODO
+
+        return res.status(200).json({
+            Success: true,
+            Data: {
+                Daily: [],
+                Weekly: [],
+                Monthly: [],
+            }
+        });
+    } catch (ex) {
+        res.status(500).json({
+            Success: false,
+            Error: {
+                Code: "internal_server_error",
+                Message: "An internal server error occurred."
+            }
+        });
+        throw ex;
+    }
+});
+
 module.exports = {
     router: router,
 };

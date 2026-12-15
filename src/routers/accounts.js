@@ -119,16 +119,6 @@ router.get("/:id/private", middleware.authenticateToken, async (req, res) => {
     return res.status(200).send(data.private);
 });
 
-//Call to get the first account with the specified username in the database, and return its ID.
-router.get("/:username/ID", async (req, res) => {
-    const { username } = req.params;
-    const id = await helpers.getUserID(username);
-
-    if(id === null) return res.status(404).send("User not present in database.");
-
-    return res.status(200).send({ id: id, message: `User ${username} found in database with ID ${id}`});
-});
-
 router.post("/nickname", middleware.authenticateToken, async (req, res) => {
     const { nickname } = req.body;
     var data = await helpers.PullPlayerData(req.user.id);

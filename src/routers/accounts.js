@@ -344,6 +344,8 @@ router.post('/', accountCreationLimit, async (req, res) => {
         data._id = id;
 
         data.created_at = Date.now();
+        data.public.skin_color = "#AF895E";
+        data.public.hair_color = "#518FF8";
     
         helpers.PushPlayerData(id, data);
 
@@ -426,12 +428,17 @@ router.get('/:id', authenticateToken_optional, async (req, res) => {
 
         let our = null;
         if (req.user) {
-            our = await PullPlayerData(our.id);
+            our = await PullPlayerData(req.user.id);
         }
 
         const outfit = {};
         const keys = Object.keys(account.public.outfit);
         for (let i = 0; i < keys.length; ++i) {
+            // hair and skin colors handled separately from equippable items now
+            if (["player.hair_color", "player.skin_color"].includes(keys[i])) {
+                continue;
+            }
+
             const slot = keys[i];
             const item = await db.collection('items').findOne({
                 _id: { $eq: account.public.outfit[slot], $exists: true },
@@ -478,6 +485,8 @@ router.get('/:id', authenticateToken_optional, async (req, res) => {
             Bio: account.public.bio,
 
             Outfit: outfit,
+            OutfitSkinColor: account.public.skin_color ?? "#AF895E",
+            OutfitHairColor: account.public.hair_color ?? "#518FF8",
         };
 
         if (req.user) {

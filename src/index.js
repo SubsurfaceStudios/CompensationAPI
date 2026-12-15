@@ -48,10 +48,6 @@ app.use("/img", require('./routers/img'));
 // /api/social/*
 app.use("/api/social", require('./routers/social'));
 
-// /api/econ/*
-const econ = require('./routers/econ');
-app.use("/api/econ", econ.router);
-
 // /api/rooms/*
 const RoomsAPI = require('./routers/rooms');
 app.use("/api/rooms", RoomsAPI.Router);
@@ -70,6 +66,10 @@ app.use("/api/instances", instances.router);
 // /api/images/*
 const images = require('./routers/images');
 app.use("/api/images", images.router);
+
+// /api/items/*
+const items = require('./routers/items');
+app.use("/api/items", items.router);
 
 
 //Server test call

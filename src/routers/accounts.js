@@ -342,6 +342,8 @@ router.post('/', accountCreationLimit, async (req, res) => {
     
         data.auth.HASHED_PASSWORD = HASHED_PASSWORD;
         data._id = id;
+
+        data.created_at = Date.now();
     
         helpers.PushPlayerData(id, data);
 
@@ -396,6 +398,143 @@ router.post('/', accountCreationLimit, async (req, res) => {
             Error: {
                 Code: "internal_server_error",
                 Message: "An internal server error occurred, and we were unable to register your account."
+            }
+        });
+        throw ex;
+    }
+});
+
+router.get('/:id', authenticateToken_optional, async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const db = require('../index').mongoClient.db(config.database.mongodb_database_name);
+
+        const account = await db.collection('accounts').findOne({
+            _id: { $eq: id, $exists: true },
+        });
+
+        if (!account) {
+            return res.status(404).json({
+                Success: false,
+                Error: {
+                    Code: "account_not_found",
+                    Message: "The account you specified does not exist."
+                }
+            });
+        }
+
+        let our = null;
+        if (req.user) {
+            our = await PullPlayerData(our.id);
+        }
+
+        const outfit = {};
+        const keys = Object.keys(account.public.outfit);
+        for (let i = 0; i < keys.length; ++i) {
+            const slot = keys[i];
+            const item = await db.collection('items').findOne({
+                _id: { $eq: account.public.outfit[slot], $exists: true },
+            }); 
+
+            outfit[slot] = {
+                ID: item._id,
+                Name: item.name,
+
+                PrefabID: item.clothing_item_uuid,
+                Slot: item.use_slot,
+
+                Price: item.buy_price,
+            };
+
+            if (req.user) {
+                const ownsItem = Array.isArray(our.econ.inventory)
+                    ? our.econ.inventory.includes(item._id)
+                    : (our.econ.inventory[item._id] ?? 0) > 0;
+                
+                const canPurchase =
+                    item.is_purchasable &&
+                    our.econ.currency > item.buy_price;
+                
+                outfit[slot].CanEquip = ownsItem && item.equippable;
+                outfit[slot].CanPurchaseForSelf = canPurchase && !(item.single_copy && ownsItem);
+                outfit[slot].CanGift = canPurchase;
+            }
+        }
+
+        const createdMs = account.createdAt || 1613061531684;
+
+        const result = {
+            ID: account._id,
+            CreatedUnixMilliseconds: createdMs,
+            CreatedUnixSeconds: createdMs / 1000.0,
+            CreatedISO: new Date(createdMs).toISOString(),
+
+            Username: account.public.username,
+            Nickname: account.public.nickname,
+
+            Pronouns: account.public.pronouns,
+            Tag: account.public.tag,
+            Bio: account.public.bio,
+
+            Outfit: outfit,
+        };
+
+        if (req.user) {
+            result.IsFriend =
+                our.private.friends.includes(id) ||
+                our.private.acquaintances.includes(id) ||
+                our.private.favoriteFriends.includes(id);
+            
+            result.IsFavoriteFriend = our.private.favoriteFriends.includes(id);
+
+            const ourInstance = INSTANCES.getPlayerInstance(req.user.id);
+            const ourSubroom = ourInstance?.getPlayerSubroomId(req.user.id);
+            const theirInstance = INSTANCES.getPlayerInstance(id);
+            const theirSubroom = theirInstance?.getPlayerSubroomId(id);
+
+            if (!theirInstance) {
+                result.Status = {
+                    Online: false
+                };
+            } else {
+                const room = await db.collection('rooms').findOne({
+                    _id: { $eq: theirInstance.RoomID, $exists: true, },
+                });
+                const roomAuthor = await db.collection('accounts').findOne({
+                    _id: { $eq: room.creator_id, $exists: true, },
+                });
+
+                const differentInstances =
+                    ourInstance &&
+                    ourInstance.InstanceID != theirInstance.InstanceID &&
+                    ourSubroom != theirSubroom;
+
+                result.Status = {
+                    Online: true,
+                    RoomID: theirInstance.RoomID,
+
+                    RoomName: room?.name,
+                    RoomAuthorID: room?.creator_id,
+                    RoomAuthorNickname: roomAuthor.public?.nickname,
+
+                    WithYou: ourInstance && !differentInstances,
+                    CanGoTo: differentInstances,
+                    CanInvite: differentInstances,
+                };
+            }
+        }
+
+        return res.status(200).json({
+            Success: true,
+            Data: result
+        });
+    } catch (ex) {
+        res.status(500).json({
+            Success: false,
+            Error: {
+                Code: "internal_server_error",
+                Message: "An internal server error occurred."
             }
         });
         throw ex;

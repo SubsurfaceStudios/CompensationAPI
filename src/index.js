@@ -107,10 +107,7 @@ app.listen(config.port ?? 8080, '0.0.0.0');
 const { MongoClient } = require('mongodb');
 
 const uri = config.database.mongodb_connection_string;
-const client = new MongoClient(uri, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true
-});
+const client = new MongoClient(uri);
 
 client.connect().then(async (client) => {
     if (!client) {

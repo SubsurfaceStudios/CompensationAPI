@@ -25,11 +25,14 @@ router.get("/", middleware.authenticateToken_optional, async (req, res) => {
         if (req.query.slot) {
             filter.use_slot = { $eq: req.query.slot };
         }
-        
-        const list = 
+
+        const list =
             await client
                 .collection("items")
                 .find(filter)
+                .sort({
+                    _id: 1
+                })
                 .map(item => {
                     const result = {
                         // General info

@@ -9,15 +9,27 @@ router.get("/", middleware.authenticateToken_optional, async (req, res) => {
     try {
         const client = require('../index.js').mongoClient.db(config.database.mongodb_database_name);
 
+        const filter = {};
+
         let playerData = null;
         if (req.user) {
             playerData = await helpers.PullPlayerData(req.user.id);
-        }
 
+            if (req.query.mine == "true") {
+                const keys = Object.keys(playerData.econ.inventory).filter(x => playerData.econ.inventory[x] > 0);
+                filter._id = { $in: keys };
+            }
+
+        }
+        
+        if (req.query.slot) {
+            filter.use_slot = { $eq: req.query.slot };
+        }
+        
         const list = 
             await client
                 .collection("items")
-                .find()
+                .find(filter)
                 .map(item => {
                     const result = {
                         // General info

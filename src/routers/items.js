@@ -198,6 +198,75 @@ router.get("/featured", middleware.authenticateToken, async (req, res) => {
     }
 });
 
+router.post("/:id/purchases", middleware.authenticateToken, async (req, res) => {
+    try {
+        const { id } = req.params;
+        
+        const db = require('../index').mongoClient.db(config.database.mongodb_database_name);
+
+        const player = await db.collection('accounts').findOne({
+            _id: { $eq: req.user.id, $exists: true }
+        });
+
+        const item = await db.collection('items').findOne({
+            _id: { $eq: id, $exists: true }
+        });
+
+        if (!item) {
+            return res.status(404).json({
+                Success: false,
+                Error: {
+                    Code: "item_not_found",
+                    Message: "The item you specified does not exist."
+                }
+            });
+        }
+
+        if (!item.is_purchasable) {
+            return res.status(409).json({
+                Success: false,
+                Error: {
+                    Code: "item_not_purchasable",
+                    Message: "The item you specified cannot be purchased."
+                }
+            });
+        }
+
+        if (player.econ.currency < item.buy_price) {
+            return res.status(409).json({
+                Success: false,
+                Error: {
+                    Code: "not_enough_currency",
+                    Message: "You do not have enough currency to purchase that item."
+                }
+            });
+        }
+
+        const $inc = {};
+        $inc["econ.currency"] = -item.buy_price;
+        $inc[`inventory.${item._id}`] = 1;
+
+        await db.collection('accounts').updateOne(
+            { _id: { $eq: req.user.id, $exists: true } },
+            { $inc }
+        );
+
+        return res.status(200).json({
+            Success: true,
+            Data: {},
+        });
+    } catch (ex) {
+        res.status(500).json({
+            Success: false,
+            Error: {
+                Code: "internal_server_error",
+                Message: "An internal server error occurred."
+            }
+        });
+        throw ex;
+    }
+});
+
 module.exports = {
     router: router,
 };

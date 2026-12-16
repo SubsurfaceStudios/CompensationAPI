@@ -79,8 +79,11 @@ router.get("/featured", middleware.authenticateToken, async (req, res) => {
         const results = await db
             .collection('items')
             .find({
-                _id: { $exists: true, },
+                // exclude the "no XYZ" items
+                _id: { $exists: true, $nin: ["71", "35", "28", "36"] },
+                // only jackets, undershirts, and pins for now
                 use_slot: { $in: ["player.equip_slot.jacket", "player.equip_slot.undershirt", "player.equip_slot.pin"], },
+                // only feature purchasable items
                 is_purchasable: { $eq: true, },
             })
             .sort({ _id: 1 })

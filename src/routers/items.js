@@ -2,6 +2,7 @@ const router = require('express').Router();
 const helpers = require('../helpers.js');
 const config = helpers.config;
 const middleware = require('../middleware.js');
+const seedrandom = require('seedrandom');
 
 // GET /api/items/ - Lists all items
 router.get("/", middleware.authenticateToken_optional, async (req, res) => {
@@ -65,18 +66,121 @@ router.get("/", middleware.authenticateToken_optional, async (req, res) => {
     }
 });
 
-router.get("/featured", async (req, res) => {
+router.get("/featured", middleware.authenticateToken, async (req, res) => {
+    const DAILY_COUNT = 10;
+    const WEEKLY_COUNT = 10;
+    const MONTHLY_COUNT = 5;
+
     try {
         const db = require('../index.js').mongoClient.db(config.database.mongodb_database_name);
 
-        // TODO
+        const player = await helpers.PullPlayerData(req.user.id);
+
+        const results = await db
+            .collection('items')
+            .find({
+                _id: { $exists: true, },
+                use_slot: { $in: ["player.equip_slot.jacket", "player.equip_slot.undershirt", "player.equip_slot.pin"], },
+                is_purchasable: { $eq: true, },
+            })
+            .sort({ _id: 1 })
+            .toArray();
+
+        // TODO this can (and should) be done much better, but we're in a major crunch rn so it needs to wait
+        const dailySeed = Math.floor(Date.now() / (1000.0 * 60.0 * 60.0 * 24.0));
+        const weeklySeed = Math.floor(dailySeed / 7.0);
+        const monthlySeed = Math.floor(weeklySeed / 4);
+
+        const daily = [];
+        const weekly = [];
+        const monthly = [];
+
+        let rng = seedrandom(monthlySeed.toString());
+        for (let i = 0; i < MONTHLY_COUNT; ++i) {
+            const rand = rng.int32();
+            const idx = Math.abs(rand) % results.length;
+
+            const item = results[idx];
+            const owned = Array.isArray(player.econ.inventory)
+                ? player.econ.inventory.includes(item._id)
+                : (player.econ.inventory[item._id] ?? 0) > 0;
+            
+            results.splice(idx, 1);
+
+            const content = {
+                ID: item._id,
+                Name: item.name,
+                PrefabID: item.clothing_item_uuid,
+                Slot: item.use_slot,
+                Price: item.buy_price,
+                CanEquip: owned && item.equippable,
+                CanPurchaseForSelf: !owned && item.is_purchasable && player.econ.currency >= item.buy_price,
+                CanGift: item.is_purchasable && player.econ.currency >= item.buy_price,
+            };
+
+            monthly.push(content);
+        }
+
+        rng = seedrandom(weeklySeed.toString());
+        for (let i = 0; i < WEEKLY_COUNT; ++i) {
+            const rand = rng.int32();
+            const idx = Math.abs(rand) % results.length;
+
+            const item = results[idx];
+
+            results.splice(idx, 1);
+
+            const owned = Array.isArray(player.econ.inventory)
+                ? player.econ.inventory.includes(item._id)
+                : (player.econ.inventory[item._id] ?? 0) > 0;
+
+            const content = {
+                ID: item._id,
+                Name: item.name,
+                PrefabID: item.clothing_item_uuid,
+                Slot: item.use_slot,
+                Price: item.buy_price,
+                CanEquip: owned && item.equippable,
+                CanPurchaseForSelf: !owned && item.is_purchasable && player.econ.currency >= item.buy_price,
+                CanGift: item.is_purchasable && player.econ.currency >= item.buy_price,
+            };
+
+            weekly.push(content);
+        }
+
+        rng = seedrandom(dailySeed.toString());
+        for (let i = 0; i < DAILY_COUNT; ++i) {
+            const rand = rng.int32();
+            const idx = Math.abs(rand) % results.length;
+
+            const item = results[idx];
+
+            results.splice(idx, 1);
+
+            const owned = Array.isArray(player.econ.inventory)
+                ? player.econ.inventory.includes(item._id)
+                : (player.econ.inventory[item._id] ?? 0) > 0;
+
+            const content = {
+                ID: item._id,
+                Name: item.name,
+                PrefabID: item.clothing_item_uuid,
+                Slot: item.use_slot,
+                Price: item.buy_price,
+                CanEquip: owned && item.equippable,
+                CanPurchaseForSelf: !owned && item.is_purchasable && player.econ.currency >= item.buy_price,
+                CanGift: item.is_purchasable && player.econ.currency >= item.buy_price,
+            };
+
+            daily.push(content);
+        }
 
         return res.status(200).json({
             Success: true,
             Data: {
-                Daily: [],
-                Weekly: [],
-                Monthly: [],
+                Daily: daily,
+                Weekly: weekly,
+                Monthly: monthly,
             }
         });
     } catch (ex) {

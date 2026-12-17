@@ -578,4 +578,114 @@ router.get('/:id', authenticateToken_optional, async (req, res) => {
     }
 });
 
+const COLOR_REGEX = /^#([0-9A-F]{3}){1,2}$/i;
+
+// PATCH /api/accounts/me/outfit - updates the requester's outfit, skin color, and hair color
+router.patch("/me/outfit", authenticateToken, async (req, res) => {
+    try {
+        const { SkinColor: skinColor, HairColor: hairColor, Outfit: outfit } = req.body;
+
+        if (!skinColor && !hairColor && !outfit) {
+            // if there's no changes requested, it should succeed in Doing Nothing
+            return res.status(200).json({
+                Success: true,
+                Data: {}
+            });
+        }
+
+        const $set = {};
+        const $unset = {};
+
+        if (skinColor) {
+            if (typeof skinColor !== 'string' || !COLOR_REGEX.test(skinColor)) {
+                return res.status(422).json({
+                    Success: false,
+                    Error: {
+                        Code: "cannot_parse_skin_color",
+                        Message: "The skin color you provided was not a formatted as a valid hex code string."
+                    }
+                });
+            }
+
+            $set["public.skin_color"] = skinColor;
+        }
+
+        if (hairColor) {
+            if (typeof skinColor !== 'string' || !COLOR_REGEX.test(skinColor)) {
+                return res.status(422).json({
+                    Success: false,
+                    Error: {
+                        Code: "cannot_parse_hair_color",
+                        Message: "The hair color you provided was not a formatted as a valid hex code string."
+                    }
+                });
+            }
+
+            // TODO only allow the player to set their hair color to natural colors or ones they have purchased
+
+            $set["public.hair_color"] = hairColor;
+        }
+
+        if (outfit) {
+            if (typeof outfit != 'object') {
+                return res.status(422).json({
+                    Success: false,
+                    Error: {
+                        Code: "invalid_outfit",
+                        Message: "Parameter `Outfit` must be an object of the form Slot->ItemID."
+                    }
+                });
+            }
+
+            const player = await db.collection('accounts').findOne({ _id: { $eq: req.user.id, $exists: true } });
+
+            const slots = Object.keys(outfit);
+
+            for (let i = 0; i < slots.length; ++i) {
+                const slot = slots[i];
+                const itemId = outfit[slot];
+
+                // null values will unequip the given slot
+                if (itemId == null) {
+                    $unset[`public.outfit.${slot}`] = "";
+                    continue;
+                }
+
+                if (!player.econ.inventory[itemId] || player.econ.inventory[itemId] < 1) {
+                    return res.status(409).json({
+                        Success: false,
+                        Error: {
+                            Code: "cannot_equip_item_not_owned",
+                            Message: `You have attempted to equip an item with ID ${itemId}, which you do not own.`
+                        }
+                    });
+                }
+
+                $set[`public.outfit.${slot}`] = itemId;
+            }
+        }
+
+        const db = require('../index').mongoClient.db(config.database.mongodb_database_name);
+
+        await db.collection('accounts').updateOne(
+            { _id: { $eq: req.user.id, $exists: true } },
+            { $set, $unset },
+        );
+
+        return res.status(200).json({
+            Success: true,
+            Data: {}
+        });
+    } catch (ex) {
+        res.status(500).json({
+            Success: false,
+            Error: {
+                Code: "internal_server_error",
+                Message: "An internal server error occurred."
+            }
+        });
+        throw ex;
+    }
+});
+
 module.exports = router;

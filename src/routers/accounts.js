@@ -443,8 +443,22 @@ router.get('/:id', authenticateToken_optional, async (req, res) => {
             our = await PullPlayerData(req.user.id);
         }
 
+        // replace empty items with their fallbacks, if applicable
+        const fallbackItems = config?.cosmetics?.fallback_items ?? {};
+        const fallbackSlots = Object.keys(fallbackItems);
+        for (let i = 0; i < fallbackSlots.length; ++i) {
+            const slot = fallbackSlots[i];
+
+            if (slot in account.public.outfit) {
+                continue;
+            }
+
+            account.public.outfit[slot] = fallbackItems[slot];
+        }
+        
         const outfit = {};
         const keys = Object.keys(account.public.outfit);
+
         for (let i = 0; i < keys.length; ++i) {
             // hair and skin colors handled separately from equippable items now
             if (["player.hair_color", "player.skin_color"].includes(keys[i])) {

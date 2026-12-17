@@ -291,7 +291,7 @@ router.post('/set-pfp/:id', middleware.authenticateToken, async (req, res) => {
 // POST /api/accounts - registers a new user
 router.post('/', accountCreationLimit, async (req, res) => {
     try {
-        if (!config?.general?.AcceptingNewUsers ?? true) {
+        if (!config?.server?.AcceptingNewUsers ?? true) {
             return res.status(418).json({
                 Success: false,
                 Error: {

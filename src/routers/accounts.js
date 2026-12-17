@@ -344,8 +344,6 @@ router.post('/', accountCreationLimit, async (req, res) => {
         data._id = id;
 
         data.created_at = Date.now();
-        data.public.skin_color = "#AF895E";
-        data.public.hair_color = "#518FF8";
     
         helpers.PushPlayerData(id, data);
 
@@ -485,8 +483,8 @@ router.get('/:id', authenticateToken_optional, async (req, res) => {
             Bio: account.public.bio,
 
             Outfit: outfit,
-            OutfitSkinColor: account.public.skin_color ?? "#AF895E",
-            OutfitHairColor: account.public.hair_color ?? "#518FF8",
+            OutfitSkinColor: account.public.skin_color ?? config.cosmetics.default_skin_color,
+            OutfitHairColor: account.public.hair_color ?? config.cosmetics.default_hair_color,
         };
 
         if (req.user) {

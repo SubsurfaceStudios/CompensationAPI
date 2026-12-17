@@ -145,5 +145,16 @@
 		// How long should user sessions last without being bumped?
 		// Measured in days, default 60.
 		"session_duration": 60
+	},
+
+	"cosmetics": {
+			// The item that will be displayed in a given slot if the player hasn't equipped one
+			"fallback_items": {
+					"player.equip_slot.undershirt": "4"
+			},
+
+			// The hair and skin colors that will be used if the player hasn't set one
+			"default_hair_color": "#518FF8",
+			"default_skin_color": "#AF895E"
 	}
 }

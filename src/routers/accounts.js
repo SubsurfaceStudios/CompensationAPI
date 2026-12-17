@@ -514,7 +514,7 @@ router.get('/:id', authenticateToken_optional, async (req, res) => {
             OutfitSkinColor: account.public.skin_color ?? config.cosmetics.default_skin_color,
             OutfitHairColor: account.public.hair_color ?? config.cosmetics.default_hair_color,
 
-            Currency: id == req.user.id ? account.econ.currency : undefined,
+            Currency: id == req.user?.id ? account.econ.currency : undefined,
         };
 
         if (req.user) {
@@ -581,7 +581,7 @@ router.get('/:id', authenticateToken_optional, async (req, res) => {
 const COLOR_REGEX = /^#([0-9A-F]{3}){1,2}$/i;
 
 // PATCH /api/accounts/me/outfit - updates the requester's outfit, skin color, and hair color
-router.patch("/me/outfit", authenticateToken, async (req, res) => {
+router.patch("/me/outfit", middleware.authenticateToken, async (req, res) => {
     try {
         const { SkinColor: skinColor, HairColor: hairColor, Outfit: outfit } = req.body;
 

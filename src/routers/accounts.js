@@ -513,6 +513,8 @@ router.get('/:id', authenticateToken_optional, async (req, res) => {
             Outfit: outfit,
             OutfitSkinColor: account.public.skin_color ?? config.cosmetics.default_skin_color,
             OutfitHairColor: account.public.hair_color ?? config.cosmetics.default_hair_color,
+
+            Currency: id == req.user.id ? account.econ.currency : undefined,
         };
 
         if (req.user) {

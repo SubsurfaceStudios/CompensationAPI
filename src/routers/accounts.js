@@ -406,7 +406,21 @@ router.post('/', accountCreationLimit, async (req, res) => {
 
 router.get('/:id', authenticateToken_optional, async (req, res) => {
     try {
-        const { id } = req.params;
+        let { id } = req.params;
+
+        if (id == "me") {
+            if (req.user) {
+                id = req.user.id;
+            } else {
+                return res.status(400).json({
+                    Success: false,
+                    Error: {
+                        Code: "id_me_requires_token",
+                        Message: "You cannot use the account ID `me` without providing an authentication token."
+                    }
+                });
+            }
+        }
 
         const db = require('../index').mongoClient.db(config.database.mongodb_database_name);
 

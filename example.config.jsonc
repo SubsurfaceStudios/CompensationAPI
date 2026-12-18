@@ -155,6 +155,11 @@
 
 			// The hair and skin colors that will be used if the player hasn't set one
 			"default_hair_color": "#518FF8",
-			"default_skin_color": "#AF895E"
+			"default_skin_color": "#AF895E",
+
+			// The amount of currency that players will receive for logging in,
+			// a maximum of once per calendar day.
+			// default: 50
+			"daily_currency_reward": 50
 	}
 }

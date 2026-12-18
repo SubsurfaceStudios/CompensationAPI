@@ -4,6 +4,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const helpers = require('../helpers');
 
+const config = helpers.config;
+
 const router = require('express').Router();
 
 const SESSION_DURATION_DAYS = Number(helpers.config.authentication?.session_duration) || 60;
@@ -237,6 +239,21 @@ router.post('/tokens', async (req, res) => {
 				$eq: data.public.profile_picture_id
 			}
 		});
+
+		let dailyCutoff = data.auth?.last_login ?? new Date("2021-02-11T09:38:00-07:00");
+		dailyCutoff.setDate(dailyCutoff.getDate() + 1);
+
+		const now = new Date();
+
+		if (dailyCutoff < new Date()) {
+			await db.collection('accounts').updateOne(
+				{ _id: { $eq: data._id, $exists: true } },
+				{
+					$set: { "auth.last_login": now },
+					$inc: { "econ.currency": config?.cosmetics?.daily_currency_reward ?? 50 }
+				},
+			);
+		}
 
 		return res.status(200).json({
 			Success: true,

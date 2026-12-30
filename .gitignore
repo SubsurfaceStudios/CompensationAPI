@@ -8,6 +8,7 @@ keys/
 # config file, might contain secrets etc
 config.jsonc
 compose.yml
+.env
 
 # IDE stuff
 .vscode/*

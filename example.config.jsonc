@@ -14,7 +14,7 @@
 			],
 
 			// Recommended format: "First Last <email@example.com>"
-			"Owner": "Rose <rose@subsurface.dev>",
+			"Owner": "Your Name <yname@example.com>",
 
 			// URL of your general website.
 			"Website": "https://example.com",
@@ -28,16 +28,16 @@
 			// NOTE: Due to language restrictions, service URLs must end with
 			// a trailing forward slash (/) to be handled properly by the game.
 			"Services": {
-					"Accounts": "http://localhost:8080/api/",
-					"Authentication": "http://localhost:8080/api/",
-					"Economy": "http://localhost:8080/api/",
-					"Images": "http://localhost:8080/api/",
-					"Instances": "http://localhost:8080/api/",
-					"Notifications": "http://localhost:8080/api/",
-					"Rooms": "http://localhost:8080/api/",
-					"Settings": "http://localhost:8080/api/",
-					"Sessions": "http://localhost:8080/api/",
-					"Social": "http://localhost:8080/api/"
+				"Accounts": "https://localhost:8080",
+				"Authentication": "https://localhost:8080",
+				"Images": "https://localhost:8080",
+				"Instances": "https://localhost:8080",
+				"Items": "https://localhost:8080",
+				"Notifications": "https://localhost:8080",
+				"Rooms": "https://localhost:8080",
+				"Settings": "https://localhost:8080",
+				"Sessions": "https://localhost:8080",
+				"Social": "https://localhost:8080"
 			},
 
 			// Whether or not your server is accepting new users. This is displayed
@@ -45,7 +45,7 @@
 			"AcceptingNewUsers": false,
 
 			// Set this using the value found in your Photon dashboard.
-			"AppIdRealtime": "<your Photon Realtime app ID",
+			"AppIdRealtime": "<your Photon Realtime app ID>",
 			// Set this using the value found in your Photon dashboard.
 			"AppIdVoice": "<your Photon Voice app ID>",
 			// See https://doc.photonengine.com/realtime/v5/connection-and-authentication/regions

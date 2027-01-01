@@ -19,11 +19,9 @@
     "jsonc-parser": "^3.3.1",
     "jsonwebtoken": "^9.0.0",
     "mongodb": "^7.10.0",
-    "node-rsa": "^1.1.1",
     "otplib": "^13.5.0",
     "seedrandom": "^3.0.5",
-    "uuid": "^14.0.2",
-    "ws": "^8.13.0"
+    "uuid": "^14.0.2"
   },
   "devDependencies": {
     "eslint": "^10.17.0"
